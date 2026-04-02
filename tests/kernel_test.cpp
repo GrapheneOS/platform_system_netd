@@ -140,9 +140,9 @@ TEST(KernelTest, DISABLED_TestUser64Bit) {
     ASSERT_TRUE(bpf::isUserspace64bit());
 }
 
-// Android 25Q3 requires 5.10+
-TEST(KernelTest, TestKernel510) {
-    ASSERT_TRUE(bpf::isAtLeastKernelVersion(5, 10, 0));
+// Android 26Q3 requires 5.15+
+TEST(KernelTest, TestKernel515) {
+    ASSERT_TRUE(bpf::isAtLeastKernelVersion(5, 15, 0));
 }
 
 TEST(KernelTest, TestChar16IsLockFree) {
@@ -180,7 +180,6 @@ static bool isGSI() {
     ASSERT_TRUE(bpf::isAtLeastKernelVersion((major), (minor), (sub))); \
 } while (0)
 
-TEST(KernelTest, TestMinRequiredLTS_5_10) { ifIsKernelThenMinLTS(5, 10, 236); }
 TEST(KernelTest, TestMinRequiredLTS_5_15) { ifIsKernelThenMinLTS(5, 15, 178); }
 TEST(KernelTest, TestMinRequiredLTS_6_1)  { ifIsKernelThenMinLTS(6, 1, 128); }
 TEST(KernelTest, TestMinRequiredLTS_6_6)  { ifIsKernelThenMinLTS(6, 6, 77); }
@@ -220,10 +219,8 @@ TEST(KernelTest, TestSupportsCommonUsbEthernetDongles) {
 
     EXPECT_TRUE(configVerifier.hasModule("CONFIG_USB_RTL8152"));
     EXPECT_TRUE(configVerifier.hasModule("CONFIG_USB_RTL8150"));
-    if (bpf::isAtLeastKernelVersion(5, 15, 0)) {
-        EXPECT_TRUE(configVerifier.hasModule("CONFIG_USB_RTL8153_ECM"));
-        EXPECT_TRUE(configVerifier.hasModule("CONFIG_AX88796B_PHY"));
-    }
+    EXPECT_TRUE(configVerifier.hasModule("CONFIG_USB_RTL8153_ECM"));
+    EXPECT_TRUE(configVerifier.hasModule("CONFIG_AX88796B_PHY"));
 }
 
 /**
