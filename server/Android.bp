@@ -273,7 +273,6 @@ cc_defaults {
         cc: [
             "cken@google.com",
         ],
-        triage_assignee: "waghpawan@google.com",
     },
 }
 
