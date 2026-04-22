@@ -163,6 +163,7 @@ cc_binary {
     vintf_fragment_modules: ["android.system.net.netd-service.xml"],
     required: [
         "mainline_tethering_platform_components",
+        "netutils-wrapper-1.0",
     ],
     srcs: [
         "main.cpp",
