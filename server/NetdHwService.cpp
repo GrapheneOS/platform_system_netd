@@ -18,6 +18,7 @@
 #include <binder/IPCThreadState.h>
 #include "Controllers.h"
 #include "Fwmark.h"
+#include "NetdHwUtils.h"
 #include "RouteController.h"
 #include "TetherController.h"
 
@@ -74,10 +75,9 @@ Return<void> NetdHwService::createOemNetwork(createOemNetwork_cb _hidl_cb) {
 }
 
 // Vendor code can only modify OEM networks. All other networks are managed by ConnectivityService.
-#define RETURN_IF_NOT_OEM_NETWORK(netId)              \
-    if (((netId) < NetworkController::MIN_OEM_ID) ||  \
-        ((netId) > NetworkController::MAX_OEM_ID)) {  \
-        return StatusCode::INVALID_ARGUMENTS;  \
+#define RETURN_IF_NOT_OEM_NETWORK(netId)         \
+    if (!NetworkController::isOemNetId(netId)) { \
+        return StatusCode::INVALID_ARGUMENTS;    \
     }
 
 Return<StatusCode> NetdHwService::destroyOemNetwork(uint64_t netHandle) {
@@ -147,8 +147,10 @@ Return <StatusCode> NetdHwService::setForwardingBetweenInterfaces(
         const hidl_string& inputIfName, const hidl_string& outputIfName, bool enable) {
     std::lock_guard _lock(gCtls->tetherCtrl.lock);
 
-    // TODO: check that one interface is an OEM interface and the other is another OEM interface, an
-    // IPsec interface or a dummy interface.
+    if (!isValidForwardingPair(inputIfName.c_str(), outputIfName.c_str())) {
+        return StatusCode::INVALID_ARGUMENTS;
+    }
+
     int ret = enable ? RouteController::enableTethering(inputIfName.c_str(), outputIfName.c_str()) :
                        RouteController::disableTethering(inputIfName.c_str(), outputIfName.c_str());
     return toHalStatus(ret);
