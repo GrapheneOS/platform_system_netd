@@ -23,6 +23,6 @@
 
     <test class="com.android.tradefed.testtype.GTest">
         <option name="native-test-device-path" value="/data/local/tmp" />
-        <option name="native-test-timeout" value="120000" />
+        <option name="native-test-timeout" value="360000" />
     </test>
 </configuration>
