@@ -222,7 +222,7 @@ TEST_F(IptablesRestoreControllerTest, TestRestartOnMalformedCommand) {
   for (int i = 0; i < 50; i++) {
       IptablesTarget target = (IptablesTarget) (i % 3);
       std::string *output = (i % 2) ? &buffer : nullptr;
-      ASSERT_EQ(-1, con.execute(target, "malformed command\n", output)) <<
+      ASSERT_LT(con.execute(target, "malformed command\n", output), 0) <<
           "Malformed command did not fail at iteration " << i;
       ASSERT_EQ(0, con.execute(target, "#Test\n", output)) <<
           "No-op command did not succeed at iteration " << i;
@@ -285,8 +285,8 @@ TEST_F(IptablesRestoreControllerTest, TestCommandTimeout) {
   EXPECT_EQ(expected, output);
 
   ASSERT_EQ(0, acquireIptablesLock());
-  EXPECT_EQ(-1, con.execute(IptablesTarget::V4V6, commandString, &output));
-  EXPECT_EQ(-1, con.execute(IptablesTarget::V4V6, commandString, &output));
+  EXPECT_LT(con.execute(IptablesTarget::V4V6, commandString, &output), 0);
+  EXPECT_LT(con.execute(IptablesTarget::V4V6, commandString, &output), 0);
   releaseIptablesLock();
 
   EXPECT_EQ(0, con.execute(IptablesTarget::V4V6, commandString, &output));
@@ -337,7 +337,7 @@ TEST_F(IptablesRestoreControllerTest, TestStartup) {
   // processes, but the PIDs are set to FAKE_PID. Send a malformed command to ensure that the
   // processes terminate and close the pipes, then send a valid command to have the controller
   // re-initialize properly now that fork() is no longer mocked.
-  EXPECT_EQ(-1, con.execute(V4V6, "malformed command\n", nullptr));
+  EXPECT_LT(con.execute(V4V6, "malformed command\n", nullptr), 0);
   EXPECT_EQ(0, con.execute(V4V6, "#Test\n", nullptr));
 }
 

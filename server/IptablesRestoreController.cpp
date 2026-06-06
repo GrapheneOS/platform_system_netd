@@ -131,14 +131,18 @@ IptablesProcess* IptablesRestoreController::forkAndExec(const IptablesProcessTyp
         pipe2(stdout_pipe, O_NONBLOCK | O_CLOEXEC) == -1 ||
         pipe2(stderr_pipe, O_NONBLOCK | O_CLOEXEC) == -1) {
 
-        ALOGE("pipe2() failed: %s", strerror(errno));
+        int err = errno;
+        ALOGE("pipe2() failed: %s", strerror(err));
+        errno = err;
         return nullptr;
     }
 
     const auto& sys = sSyscalls.get();
     StatusOr<pid_t> child_pid = sys.fork();
     if (!isOk(child_pid)) {
-        ALOGE("fork() failed: %s", strerror(child_pid.status().code()));
+        int err = child_pid.status().code();
+        ALOGE("fork() failed: %s", strerror(err));
+        errno = err;
         return nullptr;
     }
 
@@ -187,7 +191,6 @@ IptablesProcess* IptablesRestoreController::forkAndExec(const IptablesProcessTyp
             child_pid.value(), stdin_pipe[1], stdout_pipe[0], stderr_pipe[0]);
 }
 
-// TODO: Return -errno on failure instead of -1.
 // TODO: Maybe we should keep a rotating buffer of the last N commands
 // so that they can be dumped on dumpsys.
 int IptablesRestoreController::sendCommand(const IptablesProcessType type,
@@ -214,29 +217,27 @@ int IptablesRestoreController::sendCommand(const IptablesProcessType type,
         // Fork a new iptables[6]-restore process.
         IptablesProcess *newProcess = IptablesRestoreController::forkAndExec(type);
         if (newProcess == nullptr) {
+            int err = errno;
             LOG(ERROR) << "Unable to fork ip[6]tables-restore, type: " << type;
-            return -1;
+            return -err;
         }
 
         process->reset(newProcess);
     }
 
     if (!android::base::WriteFully((*process)->stdIn, command.data(), command.length())) {
-        ALOGE("Unable to send command: %s", strerror(errno));
-        return -1;
+        int err = errno;
+        ALOGE("Unable to send command: %s", strerror(err));
+        return -err;
     }
 
     if (!android::base::WriteFully((*process)->stdIn, PING, PING_SIZE)) {
-        ALOGE("Unable to send ping command: %s", strerror(errno));
-        return -1;
+        int err = errno;
+        ALOGE("Unable to send ping command: %s", strerror(err));
+        return -err;
     }
 
-    if (!drainAndWaitForAck(*process, command, output)) {
-        // drainAndWaitForAck has already logged an error.
-        return -1;
-    }
-
-    return 0;
+    return drainAndWaitForAck(*process, command, output);
 }
 
 void IptablesRestoreController::maybeLogStderr(const std::unique_ptr<IptablesProcess> &process,
@@ -255,7 +256,7 @@ void IptablesRestoreController::maybeLogStderr(const std::unique_ptr<IptablesPro
 }
 
 /* static */
-bool IptablesRestoreController::drainAndWaitForAck(const std::unique_ptr<IptablesProcess> &process,
+int IptablesRestoreController::drainAndWaitForAck(const std::unique_ptr<IptablesProcess> &process,
                                                    const std::string& command,
                                                    std::string *output) {
     bool receivedAck = false;
@@ -264,8 +265,9 @@ bool IptablesRestoreController::drainAndWaitForAck(const std::unique_ptr<Iptable
         int numEvents = TEMP_FAILURE_RETRY(
             poll(process->pollFds, ARRAY_SIZE(process->pollFds), POLL_TIMEOUT_MS));
         if (numEvents == -1) {
-            ALOGE("Poll failed: %s", strerror(errno));
-            return false;
+            int err = errno;
+            ALOGE("Poll failed: %s", strerror(err));
+            return -err;
         }
 
         // We've timed out, which means something has gone wrong - we know that stdout should have
@@ -285,7 +287,9 @@ bool IptablesRestoreController::drainAndWaitForAck(const std::unique_ptr<Iptable
 
                     if (size == -1) {
                         if (errno != EAGAIN) {
-                            ALOGE("Unable to read from descriptor: %s", strerror(errno));
+                            int err = errno;
+                            ALOGE("Unable to read from descriptor: %s", strerror(err));
+                            return -err;
                         }
                         break;
                     }
@@ -324,11 +328,12 @@ bool IptablesRestoreController::drainAndWaitForAck(const std::unique_ptr<Iptable
         // Kill the process so that if it eventually recovers, we don't misinterpret the ping
         // response (or any output) of the command we just sent as coming from future commands.
         process->stop();
+        return -ETIMEDOUT;
     }
 
     maybeLogStderr(process, command);
 
-    return receivedAck;
+    return receivedAck ? 0 : -EPIPE;
 }
 
 int IptablesRestoreController::execute(const IptablesTarget target, const std::string& command,
@@ -344,10 +349,11 @@ int IptablesRestoreController::execute(const IptablesTarget target, const std::s
 
     int res = 0;
     if (target == V4 || target == V4V6) {
-        res |= sendCommand(IPTABLES_PROCESS, command, output);
+        res = sendCommand(IPTABLES_PROCESS, command, output);
     }
     if (target == V6 || target == V4V6) {
-        res |= sendCommand(IP6TABLES_PROCESS, command, output);
+        int res2 = sendCommand(IP6TABLES_PROCESS, command, output);
+        if (!res) res = res2;
     }
     return res;
 }

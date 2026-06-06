@@ -46,8 +46,6 @@ constexpr int32_t RULE_PRIORITY_PROHIBIT_NON_VPN                  = 14000;
 constexpr int32_t RULE_PRIORITY_UID_EXPLICIT_NETWORK              = 15000;
 constexpr int32_t RULE_PRIORITY_EXPLICIT_NETWORK                  = 16000;
 constexpr int32_t RULE_PRIORITY_OUTPUT_INTERFACE                  = 17000;
-constexpr int32_t RULE_PRIORITY_LEGACY_SYSTEM                     = 18000;
-constexpr int32_t RULE_PRIORITY_LEGACY_NETWORK                    = 19000;
 constexpr int32_t RULE_PRIORITY_LOCAL_NETWORK                     = 20000;
 constexpr int32_t RULE_PRIORITY_TETHERING                         = 21000;
 // Implicit rules for sockets that connected on a given network because the network was the default
@@ -93,8 +91,6 @@ public:
     enum TableType {
         INTERFACE,       // Compute the table number based on the interface index.
         LOCAL_NETWORK,   // A fixed table used for routes to directly-connected clients/peers.
-        LEGACY_NETWORK,  // Use a fixed table that's used to override the default network.
-        LEGACY_SYSTEM,   // A fixed table, only modifiable by system apps; overrides VPNs too.
     };
 
     static const int ROUTE_TABLE_OFFSET_FROM_INDEX = 1000;
@@ -162,11 +158,13 @@ public:
     // route that's blocked), "throw" (to indicate the lack of a match), or a regular IP address.
     [[nodiscard]] static int addRoute(const char* interface, const char* destination,
                                       const char* nexthop, TableType tableType, int mtu,
-                                      int priority);
+                                      int priority, bool isLocalRoute);
     [[nodiscard]] static int removeRoute(const char* interface, const char* destination,
-                                         const char* nexthop, TableType tableType, int priority);
+                                         const char* nexthop, TableType tableType, int priority,
+                                         bool isLocalRoute);
     [[nodiscard]] static int updateRoute(const char* interface, const char* destination,
-                                         const char* nexthop, TableType tableType, int mtu);
+                                         const char* nexthop, TableType tableType, int mtu,
+                                         bool isLocalRoute);
 
     [[nodiscard]] static int enableTethering(const char* inputInterface,
                                              const char* outputInterface);
@@ -228,7 +226,7 @@ public:
     static int modifyUnreachableNetwork(unsigned netId, const UidRangeMap& uidRangeMap, bool add);
     static int modifyRoute(uint16_t action, uint16_t flags, const char* interface,
                            const char* destination, const char* nexthop, TableType tableType,
-                           int mtu, int priority, bool isLocal);
+                           int mtu, int priority, bool isLocalRoute);
     static int modifyTetheredNetwork(uint16_t action, const char* inputInterface,
                                      const char* outputInterface);
     static int modifyVpnFallthroughRule(uint16_t action, unsigned vpnNetId,
@@ -241,7 +239,6 @@ public:
 
     static int modifyUidLocalNetworkRule(const char* interface, uid_t uidStart, uid_t uidEnd,
                                          bool add);
-    static bool isLocalRoute(TableType tableType, const char* destination, const char* nexthop);
     static bool isWithinIpv4LocalPrefix(const char* addrstr);
     static int addFixedLocalRoutes(const char* interface);
 };

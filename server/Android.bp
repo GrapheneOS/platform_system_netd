@@ -79,6 +79,7 @@ cc_library_static {
     static_libs: [
         "libip_checksum",
         "libtcutils",
+        "android.net.platform.flags-aconfig-cc",
     ],
     aidl: {
         export_aidl_headers: true,
@@ -162,6 +163,7 @@ cc_binary {
     vintf_fragment_modules: ["android.system.net.netd-service.xml"],
     required: [
         "mainline_tethering_platform_components",
+        "netutils-wrapper-1.0",
     ],
     srcs: [
         "main.cpp",
@@ -272,7 +274,6 @@ cc_defaults {
         cc: [
             "cken@google.com",
         ],
-        triage_assignee: "waghpawan@google.com",
     },
 }
 
