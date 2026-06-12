@@ -115,7 +115,8 @@ TEST(NetdSELinuxTest, CheckProperBpfloaderLabels) {
     //   1 on empty output
     // We expect empty output as we filter everything out that we do expect.
     const char* const cmd =
-            "find / -context '*:bpfloader_exec:*' 2>/dev/null | "
+            "find / \\( -path /sys -o -path /proc -o -path /dev \\) -prune -o "
+            "-context '*:bpfloader_exec:*' -print 2>/dev/null | "
             "egrep -v '^/apex/com[.]android[.]uprobestats(@[0-9]+)?/bin/uprobestatsbpfload$|"
             "^/apex/com[.]android[.]tethering(@[0-9]+)?/bin/netbpfload$'";
 

@@ -58,9 +58,9 @@ constexpr char PROPERTY_REDIRECT_SOCKET_CALLS[] = "ro.vendor.redirect_socket_cal
 // System Server at runtime. Note: accept4(), socket(), connect() are always shimmed.
 constexpr char PROPERTY_REDIRECT_SOCKET_CALLS_HOOKED[] = "net.redirect_socket_calls.hooked";
 
-std::atomic_uint netIdForProcess(NETID_UNSET);
-std::atomic_uint netIdForResolv(NETID_UNSET);
-std::atomic_bool allowNetworkingForProcess(true);
+constinit std::atomic_uint netIdForProcess(NETID_UNSET);
+constinit std::atomic_uint netIdForResolv(NETID_UNSET);
+constinit std::atomic_bool allowNetworkingForProcess(true);
 
 typedef int (*Accept4FunctionType)(int, sockaddr*, socklen_t*, int);
 typedef int (*ConnectFunctionType)(int, const sockaddr*, socklen_t);
