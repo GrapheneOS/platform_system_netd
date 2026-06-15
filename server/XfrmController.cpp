@@ -1619,7 +1619,7 @@ netdutils::Status XfrmController::ipSecAddVirtualTunnelInterface(const std::stri
 
     // Construct IFLA_IFNAME
     nlattr iflaIfName;
-    char iflaIfNameStrValue[deviceName.length() + 1];
+    char iflaIfNameStrValue[IFNAMSIZ];
     size_t iflaIfNameLength =
         strlcpy(iflaIfNameStrValue, deviceName.c_str(), sizeof(iflaIfNameStrValue));
     size_t iflaIfNamePad = fillNlAttr(IFLA_IFNAME, iflaIfNameLength, &iflaIfName);
@@ -1719,11 +1719,15 @@ netdutils::Status XfrmController::ipSecRemoveTunnelInterface(const std::string& 
         return netdutils::statusFromErrno(EINVAL, "Required parameter not provided");
     }
 
+    if (deviceName.length() >= IFNAMSIZ) {
+        return netdutils::statusFromErrno(EINVAL, "Interface name too long");
+    }
+
     uint8_t PADDING_BUFFER[] = {0, 0, 0, 0};
 
     ifinfomsg ifInfoMsg{};
     nlattr iflaIfName;
-    char iflaIfNameStrValue[deviceName.length() + 1];
+    char iflaIfNameStrValue[IFNAMSIZ];
     size_t iflaIfNameLength =
         strlcpy(iflaIfNameStrValue, deviceName.c_str(), sizeof(iflaIfNameStrValue));
     size_t iflaIfNamePad = fillNlAttr(IFLA_IFNAME, iflaIfNameLength, &iflaIfName);
