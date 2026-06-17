@@ -107,6 +107,7 @@ bool evaluateDomainNameCallback(const android_net_context& netcontext, const cha
 
 bool initDnsResolver() {
     ResolverNetdCallbacks callbacks = {
+            // No longer called by DnsResolver (on any Android release).
             .check_calling_permission = &checkCallingPermissionCallback,
             .get_network_context = &getNetworkContextCallback,
             .log = &logCallback,
