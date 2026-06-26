@@ -116,6 +116,7 @@ int parsePrefix(const char *prefix, uint8_t *family, void *address, int size, ui
     switch (res[0].ai_family) {
         case AF_INET: {
             if (*prefixlen > 32) {
+                freeaddrinfo(res);
                 return -EINVAL;
             }
             sockaddr_in *sin = (sockaddr_in *) res[0].ai_addr;
@@ -125,6 +126,7 @@ int parsePrefix(const char *prefix, uint8_t *family, void *address, int size, ui
         }
         case AF_INET6: {
             if (*prefixlen > 128) {
+                freeaddrinfo(res);
                 return -EINVAL;
             }
             sockaddr_in6 *sin6 = (sockaddr_in6 *) res[0].ai_addr;
