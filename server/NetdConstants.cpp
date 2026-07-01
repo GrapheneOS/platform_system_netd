@@ -29,10 +29,13 @@
 #include <android-base/stringprintf.h>
 #include <cutils/sockets.h>
 #include <log/log.h>
+#include <netdutils/InternetAddresses.h>
 
 #include "Controllers.h"
 #include "NetdConstants.h"
 #include "IptablesRestoreController.h"
+
+using android::netdutils::ScopedAddrinfo;
 
 int execIptablesRestoreWithOutput(IptablesTarget target, const std::string& commands,
                                   std::string *output) {
@@ -101,24 +104,25 @@ int parsePrefix(const char *prefix, uint8_t *family, void *address, int size, ui
     std::string addressString(prefix, slash - prefix);
 
     // Parse the address.
-    addrinfo *res;
+    addrinfo *rawRes = nullptr;
     addrinfo hints = {
         .ai_flags = AI_NUMERICHOST,
     };
-    int ret = getaddrinfo(addressString.c_str(), nullptr, &hints, &res);
-    if (ret || !res) {
+    int ret = getaddrinfo(addressString.c_str(), nullptr, &hints, &rawRes);
+    if (ret || !rawRes) {
         return -EINVAL;  // getaddrinfo return values are not errno values.
     }
+    ScopedAddrinfo res(rawRes);
 
     // Convert the address string to raw address bytes.
     void *rawAddress;
     int rawLength;
-    switch (res[0].ai_family) {
+    switch (res->ai_family) {
         case AF_INET: {
             if (*prefixlen > 32) {
                 return -EINVAL;
             }
-            sockaddr_in *sin = (sockaddr_in *) res[0].ai_addr;
+            sockaddr_in *sin = (sockaddr_in *) res->ai_addr;
             rawAddress = &sin->sin_addr;
             rawLength = 4;
             break;
@@ -127,25 +131,22 @@ int parsePrefix(const char *prefix, uint8_t *family, void *address, int size, ui
             if (*prefixlen > 128) {
                 return -EINVAL;
             }
-            sockaddr_in6 *sin6 = (sockaddr_in6 *) res[0].ai_addr;
+            sockaddr_in6 *sin6 = (sockaddr_in6 *) res->ai_addr;
             rawAddress = &sin6->sin6_addr;
             rawLength = 16;
             break;
         }
         default: {
-            freeaddrinfo(res);
             return -EAFNOSUPPORT;
         }
     }
 
     if (rawLength > size) {
-        freeaddrinfo(res);
         return -ENOSPC;
     }
 
-    *family = res[0].ai_family;
+    *family = res->ai_family;
     memcpy(address, rawAddress, rawLength);
-    freeaddrinfo(res);
 
     return rawLength;
 }
