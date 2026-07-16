@@ -72,3 +72,14 @@ TEST_F(IdletimerControllerTest, TestAddRemove) {
     mIt.removeInterfaceIdletimer("wlan0", 12345, "hello");
     expectIptablesRestoreCommands(expected);
 }
+
+TEST_F(IdletimerControllerTest, TestAddInvalidLabel) {
+    EXPECT_EQ(-1, mIt.addInterfaceIdletimer("wlan0", 12345, "hello\nworld"));
+    EXPECT_EQ(EINVAL, errno);
+
+    EXPECT_EQ(-1, mIt.addInterfaceIdletimer("wlan0", 12345, "hello world"));
+    EXPECT_EQ(EINVAL, errno);
+
+    EXPECT_EQ(-1, mIt.addInterfaceIdletimer("wlan0", 12345, "hello;world"));
+    EXPECT_EQ(EINVAL, errno);
+}
