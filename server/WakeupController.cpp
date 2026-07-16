@@ -203,6 +203,12 @@ Status WakeupController::delInterface(const std::string& ifName, const std::stri
 
 Status WakeupController::execIptables(const std::string& action, const std::string& ifName,
                                       const std::string& prefix, uint32_t mark, uint32_t mask) {
+    if (!isIfaceName(ifName)) {
+        return netdutils::statusFromErrno(EINVAL, "Invalid interface name");
+    }
+    if (!isValidIptablesRestoreString(prefix)) {
+        return netdutils::statusFromErrno(EINVAL, "Invalid prefix");
+    }
     // NFLOG messages to batch before releasing to userspace
     constexpr int kBatch = 8;
     const char kFormat[] =

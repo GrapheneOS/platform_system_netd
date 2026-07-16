@@ -311,5 +311,20 @@ TEST_F(WakeupControllerTest, delInterface) {
     EXPECT_OK(mController.delInterface(kPrefix, kIfName, kMark, kMask));
 }
 
+TEST_F(WakeupControllerTest, addInterface_invalidArgs) {
+    const uint32_t kMark = 0x12345678;
+    const uint32_t kMask = 0x0F0F0F0F;
+
+    // Invalid ifName
+    EXPECT_EQ(EINVAL, mController.addInterface("wlan 0", "prefix", kMark, kMask).code());
+    EXPECT_EQ(EINVAL, mController.addInterface("wlan\n0", "prefix", kMark, kMask).code());
+    EXPECT_EQ(EINVAL, mController.addInterface("wlan;0", "prefix", kMark, kMask).code());
+
+    // Invalid prefix
+    EXPECT_EQ(EINVAL, mController.addInterface("wlan0", "prefix\n", kMark, kMask).code());
+    EXPECT_EQ(EINVAL, mController.addInterface("wlan0", "prefix ", kMark, kMask).code());
+    EXPECT_EQ(EINVAL, mController.addInterface("wlan0", "pre;fix", kMark, kMask).code());
+}
+
 }  // namespace net
 }  // namespace android

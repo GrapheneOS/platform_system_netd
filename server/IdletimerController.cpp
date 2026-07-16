@@ -145,6 +145,11 @@ int IdletimerController::modifyInterfaceIdletimer(IptOp op, const char *iface,
         return -1;
     }
 
+    if (!isValidIptablesRestoreString(classLabel)) {
+        errno = EINVAL;
+        return -1;
+    }
+
     const char *addRemove = (op == IptOpAdd) ? "-A" : "-D";
     std::vector<std::string> cmds = {
             "*raw",

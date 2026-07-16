@@ -78,6 +78,16 @@ bool isIfaceName(const std::string& name) {
     return true;
 }
 
+bool isValidIptablesRestoreString(const std::string& name) {
+    if (name.empty()) return false;
+    for (char c : name) {
+        if (!isalnum(c) && (c != '_') && (c != '-') && (c != ':') && (c != '.')) {
+            return false;
+        }
+    }
+    return true;
+}
+
 int parsePrefix(const char *prefix, uint8_t *family, void *address, int size, uint8_t *prefixlen) {
     if (!prefix || !family || !address || !prefixlen) {
         return -EFAULT;
