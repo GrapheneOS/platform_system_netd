@@ -1311,6 +1311,10 @@ int RouteController::addInterfaceToPhysicalNetwork(unsigned netId, const char* i
     updateTableNamesFile();
 
     if (int ret = addFixedLocalRoutes(interface)) {
+        ALOGE("addFixedLocalRoutes failed for %s on netId %u: %s, rolling back",
+              interface, netId, strerror(-ret));
+        (void)removeInterfaceFromPhysicalNetwork(netId, interface, permission, uidRangeMap,
+                                                 local);
         return ret;
     }
 
