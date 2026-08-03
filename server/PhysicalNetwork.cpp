@@ -33,10 +33,16 @@ namespace {
 [[nodiscard]] int addToDefault(unsigned netId, const std::string& interface, Permission permission,
                                PhysicalNetwork::Delegate* delegate) {
     if (int ret = RouteController::addInterfaceToDefaultNetwork(interface.c_str(), permission)) {
-        ALOGE("failed to add interface %s to default netId %u", interface.c_str(), netId);
+        ALOGE("failed to add interface %s to default netId %u: %s", interface.c_str(), netId,
+              strerror(-ret));
         return ret;
     }
     if (int ret = delegate->addFallthrough(interface, permission)) {
+        if (int err = RouteController::removeInterfaceFromDefaultNetwork(
+                    interface.c_str(), permission)) {
+            ALOGE("failed to roll back default network for %s: %s", interface.c_str(),
+                  strerror(-err));
+        }
         return ret;
     }
     return 0;
@@ -213,11 +219,17 @@ int PhysicalNetwork::addInterface(const std::string& interface) {
     }
     if (int ret = RouteController::addInterfaceToPhysicalNetwork(
                 mNetId, interface.c_str(), mPermission, mUidRangeMap, mIsLocalNetwork)) {
-        ALOGE("failed to add interface %s to netId %u", interface.c_str(), mNetId);
+        ALOGE("failed to add interface %s to netId %u: %s", interface.c_str(), mNetId,
+              strerror(-ret));
         return ret;
     }
     if (mIsDefault) {
         if (int ret = addToDefault(mNetId, interface, mPermission, mDelegate)) {
+            if (int err = RouteController::removeInterfaceFromPhysicalNetwork(
+                        mNetId, interface.c_str(), mPermission, mUidRangeMap, mIsLocalNetwork)) {
+                ALOGE("failed to roll back physical network %u for %s: %s", mNetId,
+                      interface.c_str(), strerror(-err));
+            }
             return ret;
         }
     }
