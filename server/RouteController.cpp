@@ -465,8 +465,13 @@ int modifyIpRoute(uint16_t action, uint16_t flags, uint32_t table, const char* i
 
     int ret = sendNetlinkRequest(action, flags, iov, ARRAY_SIZE(iov), nullptr);
     if (ret) {
-        ALOGE("Error %s route %s -> %s %s to table %u: %s",
-              actionName(action), destination, nexthop, interface, table, strerror(-ret));
+        // Don't log errors when adding routes that already exist.
+        // This happens when ConnectivityService tries to add routes that have already been added by
+        // autoconf (e.g., all routes on networks that use IpClient).
+        if (!(action == RTM_NEWROUTE && family == AF_INET6 && ret == -EEXIST)) {
+            ALOGE("Error %s route %s -> %s %s to table %u: %s", actionName(action), destination,
+                  nexthop, interface, table, strerror(-ret));
+        }
     }
     return ret;
 }
