@@ -42,9 +42,11 @@ cc_library_static {
         "netd_aidl_interface_lateststable_cpp_shared",
         "netd_defaults",
     ],
-    include_dirs: [
-        "system/netd/include",
-        "system/netd/server/binder",
+    local_include_dirs: [
+        "binder",
+    ],
+    header_libs: [
+        "libnetd_client_headers",
     ],
     srcs: [
         "BandwidthController.cpp",
@@ -93,8 +95,8 @@ cc_defaults {
         "netd_aidl_interface_lateststable_cpp_shared",
         "netd_defaults",
     ],
-    include_dirs: [
-        "system/netd/include",
+    header_libs: [
+        "libnetd_client_headers",
     ],
     shared_libs: [
         "android.system.net.netd@1.0",
@@ -177,9 +179,6 @@ cc_binary {
         "netd_aidl_interface_lateststable_cpp_shared",
         "netd_defaults",
     ],
-    include_dirs: [
-        "system/netd/include",
-    ],
     header_libs: [
         "libnetd_client_headers",
     ],
@@ -211,10 +210,11 @@ cc_test {
     ],
     test_suites: ["device-tests"],
     require_root: true,
-    include_dirs: [
-        "system/netd/include",
-        "system/netd/server/binder",
-        "system/netd/tests",
+    local_include_dirs: [
+        "binder",
+    ],
+    header_libs: [
+        "libnetd_client_headers",
     ],
     tidy_timeout_srcs: [
         "BandwidthControllerTest.cpp",
