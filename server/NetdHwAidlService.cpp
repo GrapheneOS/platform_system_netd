@@ -19,6 +19,7 @@
 #include <android/binder_process.h>
 #include "Controllers.h"
 #include "Fwmark.h"
+#include "NetdHwUtils.h"
 #include "RouteController.h"
 #include "TetherController.h"
 
@@ -86,9 +87,9 @@ ScopedAStatus NetdHwAidlService::createOemNetwork(OemNetwork* network) {
 }
 
 // Vendor code can only modify OEM networks. All other networks are managed by ConnectivityService.
-#define RETURN_IF_NOT_OEM_NETWORK(netId)                                                          \
-    if (((netId) < NetworkController::MIN_OEM_ID) || ((netId) > NetworkController::MAX_OEM_ID)) { \
-        return ScopedAStatus::fromServiceSpecificError(STATUS_INVALID_ARGUMENTS);                 \
+#define RETURN_IF_NOT_OEM_NETWORK(netId)                                          \
+    if (!NetworkController::isOemNetId(netId)) {                                  \
+        return ScopedAStatus::fromServiceSpecificError(STATUS_INVALID_ARGUMENTS); \
     }
 
 ScopedAStatus NetdHwAidlService::destroyOemNetwork(int64_t netHandle) {
@@ -189,8 +190,10 @@ ScopedAStatus NetdHwAidlService::setForwardingBetweenInterfaces(const std::strin
                                                                 bool enable) {
     std::lock_guard _lock(gCtls->tetherCtrl.lock);
 
-    // TODO: check that one interface is an OEM interface and the other is another OEM interface, an
-    // IPsec interface or a dummy interface.
+    if (!isValidForwardingPair(inputIfName, outputIfName)) {
+        return ScopedAStatus::fromServiceSpecificError(STATUS_INVALID_ARGUMENTS);
+    }
+
     int ret = enable ? RouteController::enableTethering(inputIfName.c_str(), outputIfName.c_str())
                      : RouteController::disableTethering(inputIfName.c_str(), outputIfName.c_str());
     if (ret != 0) {

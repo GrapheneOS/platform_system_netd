@@ -86,6 +86,9 @@ public:
     // NetIds 53..98 are reserved for future use.
     static constexpr int MIN_OEM_ID = 1;
     static constexpr int MAX_OEM_ID = 50;
+    static constexpr bool isOemNetId(unsigned netId) {
+        return netId >= MIN_OEM_ID && netId <= MAX_OEM_ID;
+    }
     static constexpr int LOCAL_NET_ID = INetd::LOCAL_NET_ID;
     static constexpr int DUMMY_NET_ID = INetd::DUMMY_NET_ID;
     static constexpr int UNREACHABLE_NET_ID = INetd::UNREACHABLE_NET_ID;
