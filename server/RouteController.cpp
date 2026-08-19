@@ -31,20 +31,14 @@
 #include "Fwmark.h"
 #include "NetdConstants.h"
 #include "NetlinkCommands.h"
-#include "TcUtils.h"
 
 #include <android-base/file.h>
 #include <android-base/stringprintf.h>
-#include <android-base/strings.h>
-#include <android_net_platform_flags.h>
 
 #include "log/log.h"
 #include "netid_client.h"
 #include "netutils/ifc.h"
 
-namespace netflags = android::net::platform::flags;
-
-using android::base::StartsWith;
 using android::base::StringPrintf;
 using android::base::WriteStringToFile;
 using android::netdutils::IPPrefix;
@@ -131,8 +125,6 @@ static const char* familyName(uint8_t family) {
         default: return "???";
     }
 }
-
-static void maybeModifyQdiscClsact(const char* interface, bool add);
 
 static uint32_t getRouteTableIndexFromGlobalRouteTableIndex(uint32_t index, bool local) {
     // The local table is
@@ -807,7 +799,6 @@ int RouteController::configureDummyNetwork() {
     if (int ret = modifyIncomingPacketMark(netId, interface, PERMISSION_NONE, add)) {
         return ret;
     }
-    maybeModifyQdiscClsact(interface, add);
     return modifyOutputInterfaceRules(interface, ROUTE_TABLE_LOCAL_NETWORK, PERMISSION_NONE,
                                       INVALID_UID, INVALID_UID, UidRanges::SUB_PRIORITY_HIGHEST,
                                       add);
@@ -1167,38 +1158,6 @@ int RouteController::modifyRoute(uint16_t action, uint16_t flags, const char* in
     return 0;
 }
 
-static void maybeModifyQdiscClsact(const char* interface, bool add) {
-    if (netflags::connectivity_service_modify_qdisc_clsact()) return;
-
-    // The clsact attaching of v4- tun interface is triggered by ClatdController::maybeStartBpf
-    // because the clat is started before the v4- interface is added to the network and the
-    // clat startup needs to add {in, e}gress filters.
-    // TODO: remove this workaround once v4- tun interface clsact attaching is moved out from
-    // ClatdController::maybeStartBpf.
-    if (StartsWith(interface, "v4-") && add) return;
-
-    // The interface may have already gone away in the delete case.
-    uint32_t ifindex = RouteController::ifNameToIndexFunction(interface);
-    if (!ifindex) {
-        ALOGE("cannot find interface %s", interface);
-        return;
-    }
-
-    if (add) {
-        if (int ret = tcQdiscAddDevClsact(ifindex)) {
-            ALOGE("tcQdiscAddDevClsact(%d[%s]) failure: %s", ifindex, interface, strerror(-ret));
-            return;
-        }
-    } else {
-        if (int ret = tcQdiscDelDevClsact(ifindex)) {
-            ALOGE("tcQdiscDelDevClsact(%d[%s]) failure: %s", ifindex, interface, strerror(-ret));
-            return;
-        }
-    }
-
-    return;
-}
-
 [[nodiscard]] static int clearTetheringRules(const char* inputInterface) {
     int ret = 0;
     while (ret == 0) {
@@ -1312,7 +1271,6 @@ int RouteController::addInterfaceToPhysicalNetwork(unsigned netId, const char* i
         return ret;
     }
 
-    maybeModifyQdiscClsact(interface, ACTION_ADD);
     updateTableNamesFile();
 
     if (int ret = addFixedLocalRoutes(interface)) {
@@ -1343,7 +1301,6 @@ int RouteController::removeInterfaceFromPhysicalNetwork(unsigned netId, const ch
         return ret;
     }
 
-    maybeModifyQdiscClsact(interface, ACTION_DEL);
     updateTableNamesFile();
     return 0;
 }
