@@ -62,30 +62,12 @@ bool FwmarkServer::onDataAvailable(SocketClient* client) {
     return false;
 }
 
-static bool hasDestinationAddress(FwmarkCommand::CmdId cmdId) {
-    switch (cmdId) {
-      case FwmarkCommand::ON_CONNECT:
-      case FwmarkCommand::ON_SENDMSG:
-      case FwmarkCommand::ON_SENDMMSG:
-      case FwmarkCommand::ON_SENDTO:
-        return true;
-      default:
-        return false;
-    }
-}
-
 int FwmarkServer::processClient(SocketClient* client, int* socketFd) {
-    struct {
-        FwmarkCommand command;
-        FwmarkConnectInfo connectInfo;
-    } buf;
-
-    // make sure there is no spurious padding
-    static_assert(sizeof(buf) == sizeof(buf.command) + sizeof(buf.connectInfo));
+    FwmarkCommand command;
 
     std::vector<unique_fd> received_fds;
-    ssize_t messageLength =
-            ReceiveFileDescriptorVector(client->getSocket(), &buf, sizeof(buf), 1, &received_fds);
+    ssize_t messageLength = ReceiveFileDescriptorVector(client->getSocket(), &command,
+                                                        sizeof(command), 1, &received_fds);
 
     if (messageLength < 0) {
         return -errno;
@@ -93,15 +75,7 @@ int FwmarkServer::processClient(SocketClient* client, int* socketFd) {
         return -ESHUTDOWN;
     }
 
-    const FwmarkCommand &command = buf.command;
-    const FwmarkConnectInfo &connectInfo = buf.connectInfo;
-
-    size_t expectedLen = sizeof(command);
-    if (hasDestinationAddress(command.cmdId)) {
-        expectedLen += sizeof(connectInfo);
-    }
-
-    if (messageLength != static_cast<ssize_t>(expectedLen)) {
+    if (messageLength != static_cast<ssize_t>(sizeof(command))) {
         return -EBADMSG;
     }
 
@@ -182,10 +156,10 @@ int FwmarkServer::processClient(SocketClient* client, int* socketFd) {
             // So, overall (when the explicit bit is not set but the protect bit is set), if the
             // existing NetId is a VPN, don't reset it. Else, set the default network's NetId.
             if (!fwmark.explicitlySelected) {
-                if (family == AF_INET6 && connectInfo.addr.sin6.sin6_scope_id &&
-                    IN6_IS_ADDR_LINKLOCAL(&connectInfo.addr.sin6.sin6_addr)) {
+                if (family == AF_INET6 && command.addr.sin6.sin6_scope_id &&
+                    IN6_IS_ADDR_LINKLOCAL(&command.addr.sin6.sin6_addr)) {
                     fwmark.netId = mNetworkController->getNetworkForInterface(
-                            connectInfo.addr.sin6.sin6_scope_id);
+                            command.addr.sin6.sin6_scope_id);
                 } else if (!fwmark.protectedFromVpn) {
                     fwmark.netId = mNetworkController->getNetworkForConnect(client->getUid());
                 } else if (!mNetworkController->isVirtualNetwork(fwmark.netId)) {

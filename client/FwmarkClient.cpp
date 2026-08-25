@@ -84,10 +84,17 @@ int FwmarkClient::send(int fd, FwmarkCommand::CmdId cmdId, unsigned netId, uid_t
     }
 
     FwmarkCommand command = {cmdId, netId, uid, trafficCtrlInfo};
-    FwmarkConnectInfo connectInfo(addr);
-    iovec iov[2] = {
+    if (addr) {
+        if (addr->sa_family == AF_INET) {
+            command.addr.sin = *((const sockaddr_in*)addr);
+        } else if (addr->sa_family == AF_INET6) {
+            command.addr.sin6 = *((const sockaddr_in6*)addr);
+        } else {
+            command.addr.s.sa_family = AF_UNSPEC;
+        }
+    }
+    iovec iov[1] = {
             {&command, sizeof(command)},
-            {&connectInfo, (addr ? sizeof(connectInfo) : 0)},
     };
     msghdr message;
     memset(&message, 0, sizeof(message));
