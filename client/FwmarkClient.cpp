@@ -66,7 +66,8 @@ FwmarkClient::~FwmarkClient() {
     }
 }
 
-int FwmarkClient::send(FwmarkCommand* data, int fd, FwmarkConnectInfo* connectInfo) {
+int FwmarkClient::send(int fd, FwmarkCommand::CmdId cmdId, unsigned netId, uid_t uid,
+                       uint32_t trafficCtrlInfo, const sockaddr* addr) {
     mChannel = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (mChannel == -1) {
         return -errno;
@@ -82,9 +83,11 @@ int FwmarkClient::send(FwmarkCommand* data, int fd, FwmarkConnectInfo* connectIn
         return 0;
     }
 
+    FwmarkCommand command = {cmdId, netId, uid, trafficCtrlInfo};
+    FwmarkConnectInfo connectInfo(addr);
     iovec iov[2] = {
-        { data, sizeof(*data) },
-        { connectInfo, (connectInfo ? sizeof(*connectInfo) : 0) },
+            {&command, sizeof(command)},
+            {&connectInfo, (addr ? sizeof(connectInfo) : 0)},
     };
     msghdr message;
     memset(&message, 0, sizeof(message));
@@ -96,7 +99,7 @@ int FwmarkClient::send(FwmarkCommand* data, int fd, FwmarkConnectInfo* connectIn
         char cmsg[CMSG_SPACE(sizeof(fd))];
     } cmsgu;
 
-    if (commandHasFd(data->cmdId)) {
+    if (commandHasFd(cmdId)) {
         memset(cmsgu.cmsg, 0, sizeof(cmsgu.cmsg));
         message.msg_control = cmsgu.cmsg;
         message.msg_controllen = sizeof(cmsgu.cmsg);

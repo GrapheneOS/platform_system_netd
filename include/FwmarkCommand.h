@@ -31,6 +31,7 @@ struct FwmarkConnectInfo {
     FwmarkConnectInfo() {}
 
     FwmarkConnectInfo(const sockaddr* saddr) {
+        if (!saddr) return;
         if (saddr->sa_family == AF_INET) {
             addr.sin = *((struct sockaddr_in*) saddr);
         } else if (saddr->sa_family == AF_INET6) {

@@ -18,9 +18,7 @@
 #define NETD_CLIENT_FWMARK_CLIENT_H
 
 #include <sys/socket.h>
-
-struct FwmarkCommand;
-struct FwmarkConnectInfo;
+#include "FwmarkCommand.h"
 
 class FwmarkClient {
 public:
@@ -31,11 +29,13 @@ public:
     FwmarkClient();
     ~FwmarkClient();
 
-    // Sends |data| to the fwmark server, along with |fd| as ancillary data using cmsg(3).
+    // Sends the command to the fwmark server, along with |fd| as ancillary data using cmsg(3).
+    // |addr| can be NULL.
     // Returns 0 on success or a negative errno value on failure.
-    int send(FwmarkCommand* data, int fd, FwmarkConnectInfo* connectInfo);
+    int send(int fd, FwmarkCommand::CmdId cmdId, unsigned netId, uid_t uid,
+             uint32_t trafficCtrlInfo, const sockaddr* addr);
 
-private:
+  private:
     int mChannel;
 };
 
