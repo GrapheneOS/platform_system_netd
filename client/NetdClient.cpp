@@ -162,23 +162,7 @@ int netdClientConnect(int sockfd, const sockaddr* addr, socklen_t addrlen) {
         }
     }
 
-    // Latency measurement does not include time of sending commands to Fwmark
-    Stopwatch s;
-    const int ret = libcConnect(sockfd, addr, addrlen);
-    // Save errno so it isn't clobbered by sending ON_CONNECT_COMPLETE
-    const int connectErrno = errno;
-    const auto latencyMs = static_cast<unsigned>(s.timeTakenUs() / 1000);
-
-    // Send an ON_CONNECT_COMPLETE command that includes sockaddr and connect latency for reporting
-    FwmarkConnectInfo connectInfo(ret == 0 ? 0 : connectErrno, latencyMs, addr);
-    // TODO: get the netId from the socket mark once we have continuous benchmark runs
-    FwmarkCommand command = {FwmarkCommand::ON_CONNECT_COMPLETE, /* netId (ignored) */ 0,
-                             /* uid (filled in by the server) */ 0, 0};
-    // Ignore return value since it's only used for logging
-    FwmarkClient().send(&command, sockfd, &connectInfo);
-
-    errno = connectErrno;
-    return ret;
+    return libcConnect(sockfd, addr, addrlen);
 }
 
 int netdClientSocket(int domain, int type, int protocol) {

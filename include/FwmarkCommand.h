@@ -21,7 +21,6 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 
-// Additional information sent with ON_CONNECT_COMPLETE command
 struct FwmarkConnectInfo {
     int error;
     unsigned latencyMs;
@@ -49,10 +48,6 @@ struct FwmarkConnectInfo {
 };
 
 // Commands sent from clients to the fwmark server to mark sockets (i.e., set their SO_MARK).
-// ON_CONNECT_COMPLETE command should be accompanied by FwmarkConnectInfo which should  contain
-// info about that connect attempt
-// TODO: rework this struct into a more flexible data structure such as union or
-// a hierarchy class.
 struct FwmarkCommand {
     enum CmdId {
         ON_ACCEPT,
@@ -61,7 +56,6 @@ struct FwmarkCommand {
         PROTECT_FROM_VPN,
         SELECT_FOR_USER,
         QUERY_USER_ACCESS,
-        ON_CONNECT_COMPLETE,
         TAG_SOCKET,
         UNTAG_SOCKET,
         ON_SENDMMSG,

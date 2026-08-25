@@ -32,7 +32,6 @@ public:
     ~FwmarkClient();
 
     // Sends |data| to the fwmark server, along with |fd| as ancillary data using cmsg(3).
-    // For ON_CONNECT_COMPLETE |data| command, |connectInfo| should be provided.
     // Returns 0 on success or a negative errno value on failure.
     int send(FwmarkCommand* data, int fd, FwmarkConnectInfo* connectInfo);
 
