@@ -22,19 +22,15 @@
 #include <sys/types.h>
 
 struct FwmarkConnectInfo {
-    int error;
-    unsigned latencyMs;
     union {
         sockaddr s;
         sockaddr_in sin;
         sockaddr_in6 sin6;
     } addr = {};
 
-    FwmarkConnectInfo() : error(0), latencyMs(0) {}
+    FwmarkConnectInfo() {}
 
-    FwmarkConnectInfo(const int connectErrno, const unsigned latency, const sockaddr* saddr) {
-        error = connectErrno;
-        latencyMs = latency;
+    FwmarkConnectInfo(const sockaddr* saddr) {
         if (saddr->sa_family == AF_INET) {
             addr.sin = *((struct sockaddr_in*) saddr);
         } else if (saddr->sa_family == AF_INET6) {

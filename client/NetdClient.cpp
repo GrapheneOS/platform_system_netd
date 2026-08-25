@@ -153,7 +153,7 @@ int netdClientConnect(int sockfd, const sockaddr* addr, socklen_t addrlen) {
         return libcConnect(sockfd, addr, addrlen);
     } else {
         FwmarkCommand command = {FwmarkCommand::ON_CONNECT, 0, 0, 0};
-        FwmarkConnectInfo connectInfo(0, 0, addr);
+        FwmarkConnectInfo connectInfo(addr);
         int error = FwmarkClient().send(&command, sockfd, &connectInfo);
 
         if (error) {
@@ -190,7 +190,7 @@ int netdClientSendmmsg(int sockfd, const mmsghdr* msgs, unsigned int msgcount, i
         if ((msgcount > 0) && (msgs != nullptr) && (msgs[0].msg_hdr.msg_name != nullptr)) {
             addr = reinterpret_cast<const sockaddr*>(msgs[0].msg_hdr.msg_name);
             if ((addr != nullptr) && (FwmarkCommand::isSupportedFamily(addr->sa_family))) {
-                FwmarkConnectInfo sendmmsgInfo(0, 0, addr);
+                FwmarkConnectInfo sendmmsgInfo(addr);
                 FwmarkCommand command = {FwmarkCommand::ON_SENDMMSG, 0, 0, 0};
                 FwmarkClient().send(&command, sockfd, &sendmmsgInfo);
             }
@@ -205,7 +205,7 @@ ssize_t netdClientSendmsg(int sockfd, const msghdr* msg, unsigned int flags) {
         if ((msg != nullptr) && (msg->msg_name != nullptr)) {
             addr = reinterpret_cast<const sockaddr*>(msg->msg_name);
             if ((addr != nullptr) && (FwmarkCommand::isSupportedFamily(addr->sa_family))) {
-                FwmarkConnectInfo sendmsgInfo(0, 0, addr);
+                FwmarkConnectInfo sendmsgInfo(addr);
                 FwmarkCommand command = {FwmarkCommand::ON_SENDMSG, 0, 0, 0};
                 FwmarkClient().send(&command, sockfd, &sendmsgInfo);
             }
@@ -218,7 +218,7 @@ int netdClientSendto(int sockfd, const void* buf, size_t bufsize, int flags, con
                      socklen_t addrlen) {
     if (propertyValueIsTrue(PROPERTY_REDIRECT_SOCKET_CALLS_HOOKED) && !checkSocket(sockfd)) {
         if ((addr != nullptr) && (FwmarkCommand::isSupportedFamily(addr->sa_family))) {
-            FwmarkConnectInfo sendtoInfo(0, 0, addr);
+            FwmarkConnectInfo sendtoInfo(addr);
             FwmarkCommand command = {FwmarkCommand::ON_SENDTO, 0, 0, 0};
             FwmarkClient().send(&command, sockfd, &sendtoInfo);
         }
