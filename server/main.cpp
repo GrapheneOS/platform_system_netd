@@ -191,7 +191,7 @@ int main(const int argc, const char* argv[]) {
         exit(1);
     }
 
-    FwmarkServer fwmarkServer(&gCtls->netCtrl, &gCtls->eventReporter);
+    FwmarkServer fwmarkServer(&gCtls->netCtrl);
     if (fwmarkServer.startListener()) {
         ALOGE("Unable to start FwmarkServer (%s)", strerror(errno));
         exit(1);
