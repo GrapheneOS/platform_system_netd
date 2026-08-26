@@ -18,25 +18,27 @@
 #define NETD_CLIENT_FWMARK_CLIENT_H
 
 #include <sys/socket.h>
-
-struct FwmarkCommand;
-struct FwmarkConnectInfo;
+#include <unistd.h>
+#include "FwmarkCommand.h"
 
 class FwmarkClient {
-public:
+    int mChannel;
+
+  public:
+    FwmarkClient() : mChannel(-1) {}
+    ~FwmarkClient() {
+        if (mChannel >= 0) close(mChannel);
+    }
+
     // Returns true if a socket of the given |family| should be sent to the fwmark server to have
     // its SO_MARK set.
     static bool shouldSetFwmark(int family);
 
-    FwmarkClient();
-    ~FwmarkClient();
-
-    // Sends |data| to the fwmark server, along with |fd| as ancillary data using cmsg(3).
+    // Sends the command to the fwmark server, along with |fd| as ancillary data using cmsg(3).
+    // |addr| can be NULL.
     // Returns 0 on success or a negative errno value on failure.
-    int send(FwmarkCommand* data, int fd, FwmarkConnectInfo* connectInfo);
-
-private:
-    int mChannel;
+    int send(int fd, FwmarkCommand::CmdId cmdId, unsigned netId, uid_t uid, uint32_t tag,
+             const sockaddr* addr);
 };
 
 #endif  // NETD_CLIENT_FWMARK_CLIENT_H

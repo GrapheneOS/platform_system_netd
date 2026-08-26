@@ -38,8 +38,6 @@ int protectFromVpn(int socketFd);
 
 int setNetworkForUser(uid_t uid, int socketFd);
 
-int queryUserAccess(uid_t uid, unsigned netId);
-
 bool getAllowNetworkingForProcess();
 void setAllowNetworkingForProcess(bool allowNetworking);
 
