@@ -29,19 +29,15 @@ struct FwmarkCommand {
         SELECT_NETWORK,
         PROTECT_FROM_VPN,
         SELECT_FOR_USER,
-        QUERY_USER_ACCESS,
         TAG_SOCKET,
         UNTAG_SOCKET,
         ON_SENDMMSG,
         ON_SENDMSG,
         ON_SENDTO,
     } cmdId;
-    unsigned netId;  // used only in the SELECT_NETWORK command; ignored otherwise.
-    uid_t uid;       // used in the SELECT_FOR_USER, QUERY_USER_ACCESS, TAG_SOCKET,
-                     // SET_COUNTERSET, and DELETE_TAGDATA command; ignored otherwise.
-    uint32_t trafficCtrlInfo;  // used in TAG_SOCKET, SET_COUNTERSET and SET_PACIFIER command;
-                               // ignored otherwise. Depend on the case, it can be a tag, a
-                               // counterSet or a pacifier signal.
+    unsigned netId;  // only used in SELECT_NETWORK
+    uid_t uid;       // only used in SELECT_FOR_USER, TAG_SOCKET
+    uint32_t tag;    // only used in TAG_SOCKET
     union {
         sockaddr s;
         sockaddr_in sin;

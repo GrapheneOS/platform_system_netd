@@ -463,10 +463,6 @@ extern "C" int setNetworkForUser(uid_t uid, int socketFd) {
     return FwmarkClient().send(socketFd, FwmarkCommand::SELECT_FOR_USER, 0, uid, 0, nullptr);
 }
 
-extern "C" int queryUserAccess(uid_t uid, unsigned netId) {
-    return FwmarkClient().send(-1, FwmarkCommand::QUERY_USER_ACCESS, netId, uid, 0, nullptr);
-}
-
 extern "C" int tagSocket(int socketFd, uint32_t tag, uid_t uid) {
     CHECK_SOCKET_IS_MARKABLE(socketFd);
     return FwmarkClient().send(socketFd, FwmarkCommand::TAG_SOCKET, 0, uid, tag, nullptr);

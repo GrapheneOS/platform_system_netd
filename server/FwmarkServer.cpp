@@ -81,13 +81,6 @@ int FwmarkServer::processClient(SocketClient* client, int* socketFd) {
 
     Permission permission = mNetworkController->getPermissionForUser(client->getUid());
 
-    if (command.cmdId == FwmarkCommand::QUERY_USER_ACCESS) {
-        if ((permission & PERMISSION_SYSTEM) != PERMISSION_SYSTEM) {
-            return -EPERM;
-        }
-        return mNetworkController->checkUserNetworkAccess(command.uid, command.netId);
-    }
-
     if (received_fds.size() != 1) {
         LOG(ERROR) << "FwmarkServer received " << received_fds.size() << " fds from client?";
         return -EBADF;
@@ -231,8 +224,7 @@ int FwmarkServer::processClient(SocketClient* client, int* socketFd) {
             //    and fall back to current_fsuid().
             uid_t tagUid = command.uid;
             if (static_cast<int>(tagUid) == -1) tagUid = client->getUid();
-            return libnetd_updatable_tagSocket(*socketFd, command.trafficCtrlInfo, tagUid,
-                                               client->getUid());
+            return libnetd_updatable_tagSocket(*socketFd, command.tag, tagUid, client->getUid());
         }
 
         case FwmarkCommand::UNTAG_SOCKET: {
